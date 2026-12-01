@@ -18,40 +18,47 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sportpulse.data.firebase.FirebaseSpike
+import com.sportpulse.data.local.RoomSpike
 import kotlinx.coroutines.launch
 
 /** Pantalla temporal de la Fase 0: ejecuta los spikes técnicos y muestra el resultado. */
 @Composable
 fun App() {
     MaterialTheme {
-        val scope = rememberCoroutineScope()
-        var firebaseResult by remember { mutableStateOf("Sin ejecutar") }
-        var running by remember { mutableStateOf(false) }
-
         Column(
             modifier = Modifier.safeContentPadding().fillMaxSize().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("SportPulse · Spikes Fase 0", style = MaterialTheme.typography.titleLarge)
-
-            Button(
-                enabled = !running,
-                onClick = {
-                    running = true
-                    firebaseResult = "Ejecutando…"
-                    scope.launch {
-                        firebaseResult = try {
-                            FirebaseSpike().run()
-                        } catch (e: Throwable) {
-                            "FALLO: ${e::class.simpleName}: ${e.message}"
-                        }
-                        running = false
-                    }
-                },
-            ) { Text("ADR-004 · Probar Firebase (Auth + RTDB)") }
-
-            Text(firebaseResult)
+            SpikeRow("ADR-004 · Probar Firebase (Auth + RTDB)") { FirebaseSpike().run() }
+            SpikeRow("ADR-005 · Probar Room (base local)") { RoomSpike().run() }
         }
+    }
+}
+
+@Composable
+private fun SpikeRow(label: String, action: suspend () -> String) {
+    val scope = rememberCoroutineScope()
+    var result by remember { mutableStateOf("Sin ejecutar") }
+    var running by remember { mutableStateOf(false) }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Button(
+            enabled = !running,
+            onClick = {
+                running = true
+                result = "Ejecutando…"
+                scope.launch {
+                    result = try {
+                        action()
+                    } catch (e: Throwable) {
+                        "FALLO: ${e::class.simpleName}: ${e.message}"
+                    }
+                    running = false
+                }
+            },
+        ) { Text(label) }
+        Text(result)
     }
 }
